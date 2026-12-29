@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Desain 3D &amp; RAB Kandang Ayam Petelur 2×6 m</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #f4f6f3;
+      color: #18221c;
+      margin: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+    #viewport3d {
+      touch-action: none;
+      cursor: grab;
+      background: linear-gradient(180deg, #dff0fb 0%, #eef6f0 58%, #dce5d8 100%);
+    }
+    #viewport3d:active { cursor: grabbing; }
+    .tab-btn {
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: #10b981 !important;
+      color: #052e16 !important;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.35);
+    }
+    .mode-pill {
+      transition: all 0.18s ease;
+    }
+    .mode-pill.active {
+      background: #b45309;
+      color: #ffffff;
+      border-color: #b45309;
+    }
+    .layer-btn.active {
+      background: #e7f3ec;
+      border-color: #198754;
+      color: #0f5132;
+    }
+    .rab-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #d1d9d3;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 12px;
+      text-align: right;
+      color: #18221c;
+    }
+    .rab-input:focus {
+      outline: none;
+      border-color: #198754;
+      box-shadow: 0 0 0 2px rgba(25, 135, 84, 0.15);
+    }
+    input[type="range"] {
+      accent-color: #0f5132;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.22s ease; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-[#0b3b24] text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/90 flex items-center justify-center text-white font-extrabold text-sm shadow-inner">
+          2×6
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold leading-tight tracking-tight">Kandang Ayam Petelur Tanpa Bau</h1>
+          <p class="text-[11px] sm:text-xs text-emerald-100/80">Lahan 2 × 6 m (12 m²) · Visual 3D, RAB Des 2026 &amp; Simulasi BEP</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button data-tab="tab-3d" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-emerald-50 hover:bg-white/20">Model 3D</button>
+        <button data-tab="tab-rab" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-emerald-50 hover:bg-white/20">RAB Lengkap</button>
+        <button data-tab="tab-roi" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-emerald-50 hover:bg-white/20">Simulasi BEP</button>
+        <button data-tab="tab-sop" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 text-emerald-50 hover:bg-white/20">SOP Anti-Bau</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4">
+
+    <!-- Global Model Selector Bar -->
+    <section class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <span class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-1 shrink-0">Model:</span>
+        <button data-mode="baterai_1" class="mode-pill px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 shrink-0">1 Baris (40 ekor)</button>
+        <button data-mode="baterai_2" class="mode-pill active px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 shrink-0">2 Baris × 2 Tkt (80)</button>
+        <button data-mode="baterai_3" class="mode-pill px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 shrink-0">2 Baris × 3 Tkt (120)</button>
+        <button data-mode="deep_litter" class="mode-pill px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 shrink-0">Deep Litter (45)</button>
+        <button data-mode="hemat_bambu" class="mode-pill px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-emerald-800 shrink-0">Hemat Bambu (30)</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-4 text-right shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-slate-100">
+        <div>
+          <div class="text-[10px] text-slate-500 font-medium">Kapasitas</div>
+          <div id="kpi-hens" class="text-xs sm:text-sm font-bold text-slate-900">80 ekor</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-500 font-medium">Estimasi RAB</div>
+          <div id="kpi-rab" class="text-xs sm:text-sm font-bold text-emerald-700">Rp 0</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-slate-500 font-medium">Est. Balik Modal</div>
+          <div id="kpi-bep" class="text-xs sm:text-sm font-bold text-amber-700">- bln</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: MODEL 3D -->
+    <section id="tab-3d" class="tab-panel fade-in space-y-3">
+      <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm overflow-hidden">
+        <!-- 3D Toolbar -->
+        <div class="px-3 py-2 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+            <span class="text-[11px] font-semibold text-slate-500 mr-1">Kamera:</span>
+            <button data-cam="iso" class="cam-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-medium hover:bg-emerald-50">Isometrik</button>
+            <button data-cam="top" class="cam-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-medium hover:bg-emerald-50">Atas</button>
+            <button data-cam="front" class="cam-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-medium hover:bg-emerald-50">Depan</button>
+            <button data-cam="inside" class="cam-btn px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-medium hover:bg-emerald-50">Lorong</button>
+            <button id="btn-autorotate" class="px-2 py-1 rounded-md bg-white border border-slate-200 text-[11px] font-medium hover:bg-emerald-50">Putar: Off</button>
+          </div>
+          <div class="text-[11px] text-slate-500 hidden sm:block">Geser untuk putar · Scroll/cubit untuk zoom</div>
+        </div>
+
+        <!-- Three.js Canvas Container -->
+        <div class="relative w-full h-[380px] sm:h-[460px] lg:h-[510px]">
+          <div id="viewport3d" class="w-full h-full"></div>
+
+          <!-- Floating Legend -->
+          <div class="absolute bottom-2.5 left-2.5 bg-white/90 backdrop-blur-sm border border-slate-200/80 rounded-xl px-2.5 py-2 text-[10px] sm:text-[11px] shadow-sm space-y-1 max-w-[200px]">
+            <div class="font-bold text-slate-700">Keterangan Warna</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#8b949e] inline-block"></span> Rangka Kanal C / Bambu</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#d9a441] inline-block"></span> Tatakan Sekam + EM4</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#dc2626] inline-block"></span> Pipa Nipple Drinker</div>
+            <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-[#166534] inline-block"></span> Tong Kompos &amp; EM4</div>
+          </div>
+
+          <!-- Mode badge -->
+          <div id="badge-3d" class="absolute top-2.5 left-2.5 bg-[#0b3b24]/85 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg backdrop-blur-sm">
+            Baterai 2 Baris × 2 Tingkat · 80 ekor
+          </div>
+
+          <!-- Zoom +/- Buttons for mobile -->
+          <div class="absolute bottom-2.5 right-2.5 flex flex-col gap-1.5">
+            <button id="btn-zoom-in" class="w-8 h-8 rounded-lg bg-white/90 border border-slate-200 shadow text-slate-800 font-bold text-sm hover:bg-white">+</button>
+            <button id="btn-zoom-out" class="w-8 h-8 rounded-lg bg-white/90 border border-slate-200 shadow text-slate-800 font-bold text-sm hover:bg-white">−</button>
+          </div>
+        </div>
+
+        <!-- Layer Toggles -->
+        <div class="px-3 py-2.5 bg-slate-50 border-t border-slate-200/80 flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-semibold text-slate-500 mr-1">Lapisan:</span>
+          <button data-layer="roof" class="layer-btn active px-2.5 py-1 rounded-lg border text-[11px] font-semibold">Atap Monitor</button>
+          <button data-layer="walls" class="layer-btn active px-2.5 py-1 rounded-lg border text-[11px] font-semibold">Dinding &amp; Tirai</button>
+          <button data-layer="hens" class="layer-btn active px-2.5 py-1 rounded-lg border text-[11px] font-semibold">Ayam</button>
+          <button data-layer="litter" class="layer-btn active px-2.5 py-1 rounded-lg border text-[11px] font-semibold">Sekam / EM4</button>
+          <button data-layer="labels" class="layer-btn active px-2.5 py-1 rounded-lg border text-[11px] font-semibold">Dimensi</button>
+        </div>
+      </div>
+
+      <!-- Technical Notes Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+          <div class="text-xs font-bold text-emerald-800 mb-1">1. Dimensi &amp; Zona</div>
+          <p id="desc-zone" class="text-xs text-slate-600 leading-relaxed">
+            Panjang total 6,0 m × lebar 2,0 m. Area kandang aktif 4,8 m (2 baris baterai lebar 0,55 m di kiri &amp; kanan, lorong tengah 0,90 m). Ujung 1,2 m dipakai untuk gudang pakan, karung sekam, dan tong fermentasi kotoran tertutup.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+          <div class="text-xs font-bold text-amber-800 mb-1">2. Desain Atap &amp; Sirkulasi</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Menggunakan <strong>atap monitor</strong> (celah ventilasi di puncak setinggi 25 cm) agar udara panas &amp; gas amonia langsung tertarik keluar ke atas. Teritisan dibuat menjorok keluar supaya air hujan tidak membasahi alas sekam.
+          </p>
+        </div>
+        <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+          <div class="text-xs font-bold text-sky-800 mb-1">3. Sistem Anti-Bau &amp; Air</div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Wajib memakai <strong>nipple drinker</strong> dengan mangkuk penadah agar air tidak menetes ke kotoran. Di bawah tiap rak (atau lantai deep litter) dilapisi sekam padi + semprotan rutin larutan <strong>EM4 peternakan</strong> untuk mengunci bau.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: KALKULATOR RAB -->
+    <section id="tab-rab" class="tab-panel hidden fade-in space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <!-- Table Column -->
+        <div class="lg:col-span-2 bg-white rounded-2xl border border-emerald-900/10 shadow-sm overflow-hidden">
+          <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Rencana Anggaran Biaya (RAB) Editable</h2>
+              <p class="text-[11px] text-slate-500">Ubah jumlah atau harga satuan sesuai toko bangunan &amp; agen pakan di kota Anda.</p>
+            </div>
+            <button id="btn-reset-rab" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-[11px] font-semibold text-slate-700">Reset Harga Des 2026</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th class="text-left py-2 px-3 font-semibold min-w-[170px]">Komponen</th>
+                  <th class="text-right py-2 px-2 font-semibold w-16">Vol</th>
+                  <th class="text-left py-2 px-1 font-semibold w-14">Sat</th>
+                  <th class="text-right py-2 px-2 font-semibold w-28">Harga Satuan (Rp)</th>
+                  <th class="text-right py-2 px-3 font-semibold w-28">Subtotal (Rp)</th>
+                </tr>
+              </thead>
+              <tbody id="rab-tbody" class="divide-y divide-slate-100"></tbody>
+              <tfoot class="bg-emerald-950 text-white">
+                <tr>
+                  <td colspan="4" class="py-2.5 px-3 font-bold text-xs">TOTAL INVESTASI AWAL (Kandang + Pullet + Pakan Bln 1)</td>
+                  <td id="rab-grand-total" class="py-2.5 px-3 text-right font-extrabold text-sm">Rp 0</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <div class="px-3.5 py-2.5 bg-amber-50/70 border-t border-amber-100 text-[11px] text-amber-900 leading-relaxed">
+            <strong>Sumber acuan harga Desember 2026:</strong> Kanal C 0,75mm (Rp 99.500/btg, SMS Perkasa), baterai galvanis paket 10 ekor (Rp 250.000, kisaran marketplace Rp 239.600–296.100), nipple + drip cup (Rp 11.000/set), EM4 1L (Rp 45.000), sekam 50 kg (Rp 25.000), pullet 16 mgg (Rp 140.000/ekor, HobiTernak), pakan jadi layer 50 kg (Rp 660.000/sak eceran Tokopedia — di agen pakan peternakan biasanya bisa lebih murah). Item bertanda <em>*est.</em> adalah estimasi umum yang dapat langsung disesuaikan.
+          </div>
+        </div>
+
+        <!-- Summary + Chart Column -->
+        <div class="space-y-3">
+          <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-3.5 space-y-2.5">
+            <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Ringkasan per Kategori</h3>
+            <div id="rab-summary-cards" class="space-y-2"></div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+              <span class="text-slate-500 font-medium">Modal per ekor</span>
+              <span id="rab-per-hen" class="font-bold text-slate-900">Rp 0</span>
+            </div>
+            <div class="relative h-56 pt-1">
+              <canvas id="rabChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: SIMULASI BEP & UNTUNG -->
+    <section id="tab-roi" class="tab-panel hidden fade-in space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Controls -->
+        <div class="bg-white rounded-2xl border border-emerald-900/10 shadow-sm p-4 space-y-3.5">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Parameter Produksi &amp; Harga Jual</h2>
+            <p class="text-[11px] text-slate-500">Harga telur default mengacu PIHPS nasional 29 Des 2026 (Rp 30.450/kg).</p>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs">
+              <label for="in-hd" class="font-medium text-slate-700">Produktivitas (Hen-Day %)</label>
+              <span id="val-hd" class="font-bold text-emerald-700">80%</span>
+            </div>
+            <input id="in-hd" type="range" min="50" max="95" value="80" class="w-full" />
+            <p class="text-[10px] text-slate-400">Ayam petelur masa puncak biasanya 80–90%.</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="in-egg-price" class="block text-[11px] font-medium text-slate-600 mb-1">Harga Telur (Rp/kg)</label>
+              <input id="in-egg-price" type="number" step="500" value="30450" class="rab-input !text-left !py-1.5 !text-xs" />
+            </div>
+            <div>
+              <label for="in-egg-weight" class="block text-[11px] font-medium text-slate-600 mb-1">Berat/Butir (gram)</label>
+              <input id="in-egg-weight" type="number" step="1" value="60" class="rab-input !text-left !py-1.5 !text-xs" />
+            </div>
+            <div>
+              <label for="in-feed-gram" class="block text-[11px] font-medium text-slate-600 mb-1">Pakan (g/ekor/hari)</label>
+              <input id="in-feed-gram" type="number" step="5" value="110" class="rab-input !text-left !py-1.5 !text-xs" />
+            </div>
+            <div>
+              <label for="in-feed-price" class="block text-[11px] font-medium text-slate-600 mb-1">Harga Pakan (Rp/kg)</label>
+              <input id="in-feed-price" type="number" step="100" value="13200" class="rab-input !text-left !py-1.5 !text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label for="in-extra-cost" class="block text-[11px] font-medium text-slate-600 mb-1">Biaya Rutin Lain/Bulan (EM4, sekam, vitamin, listrik)</label>
+            <input id="in-extra-cost" type="number" step="25000" value="180000" class="rab-input !text-left !py-1.5 !text-xs" />
+          </div>
+
+          <div class="bg-slate-50 rounded-xl p-3 text-[11px] text-slate-600 space-y-1">
+            <div class="flex justify-between"><span>Catatan Harga Pakan:</span><span class="font-semibold text-slate-800">Rp 13.200/kg = Rp 660.000/sak</span></div>
+            <p class="text-[10px] text-slate-500">Jika meracik sendiri (konsentrat + jagung + dedak) atau beli grosir agen, biaya pakan biasanya turun ke kisaran Rp 7.500–9.500/kg sehingga laba &amp; BEP jauh lebih cepat.</p>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+              <div class="text-[11px] text-slate-500">Produksi Telur</div>
+              <div id="roi-eggs-day" class="text-lg font-extrabold text-slate-900">64 btr/hr</div>
+              <div id="roi-kg-month" class="text-[11px] text-emerald-700 font-medium">115,2 kg/bulan</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+              <div class="text-[11px] text-slate-500">Omzet / Bulan</div>
+              <div id="roi-revenue" class="text-lg font-extrabold text-slate-900">Rp 0</div>
+              <div class="text-[11px] text-slate-400">Belum termasuk jual kompos</div>
+            </div>
+            <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+              <div class="text-[11px] text-slate-500">Total Biaya / Bulan</div>
+              <div id="roi-expense" class="text-lg font-extrabold text-rose-700">Rp 0</div>
+              <div id="roi-feed-cost" class="text-[11px] text-slate-500">Pakan: Rp 0</div>
+            </div>
+            <div class="bg-emerald-900 text-white rounded-2xl p-3.5 shadow-sm">
+              <div class="text-[11px] text-emerald-200">Laba Bersih / Bulan</div>
+              <div id="roi-profit" class="text-lg font-extrabold">Rp 0</div>
+              <div id="roi-bep-text" class="text-[11px] text-amber-300 font-semibold">BEP: - bulan</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-emerald-900/10 p-3.5 shadow-sm">
+            <div class="text-xs font-bold text-slate-800 mb-2">Grafik Arus Kas Bulanan</div>
+            <div class="relative h-56">
+              <canvas id="roiChart"></canvas>
+            </div>
+            <div id="roi-warning" class="hidden mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800">
+              Pada kombinasi harga pakan &amp; harga telur ini, arus kas bulanan negatif. Coba turunkan harga pakan (misal beli grosir/racik sendiri) atau naikkan harga jual telur eceran langsung ke tetangga.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SOP ANTI-BAU -->
+    <section id="tab-sop" class="tab-panel hidden fade-in space-y-3">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Mixing Guide -->
+        <div class="bg-white rounded-2xl border border-emerald-900/10 p-4 shadow-sm space-y-3">
+          <h2 class="text-sm font-bold text-slate-900">Takaran Larutan Anti-Bau (EM4)</h2>
+          <div class="space-y-2 text-xs text-slate-700">
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-100">
+              <div class="font-bold text-emerald-900 mb-1">1. Untuk Semprot Alas / Kotoran</div>
+              <p>Campur <strong>10–20 ml EM4 peternakan</strong> + <strong>10–20 ml molase/gula merah cair</strong> ke dalam <strong>1 liter air bersih</strong> (tanpa kaporit). Diamkan 1–2 jam dalam botol tertutup sebelum disemprotkan berkabut ke sekam.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-100">
+              <div class="font-bold text-amber-900 mb-1">2. Untuk Campuran Air Minum Ayam</div>
+              <p>Campur <strong>1 ml EM4 per 1 liter air minum</strong> (2–3× seminggu) untuk menyehatkan pencernaan agar kotoran lebih padat, cepat kering, dan tidak berbau menyengat.</p>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="font-bold text-slate-900 mb-1">3. Saat Cuaca Lembap / Musim Hujan</div>
+              <p>Taburkan <strong>kapur dolomit</strong> tipis di permukaan sekam atau tatakan kotoran, lalu tutup tirai terpal saat hujan agar percikan air tidak masuk.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Checklist -->
+        <div class="bg-white rounded-2xl border border-emerald-900/10 p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-slate-900">Checklist Rutinitas</h2>
+            <button id="btn-reset-sop" class="text-[11px] font-semibold text-emerald-700 hover:underline">Reset Centang</button>
+          </div>
+          <div id="sop-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =====================================================
+    // 1. DATA & STATE MODEL (Verified Dec 2026 Prices)
+    // =====================================================
+    const MODES = {
+      baterai_1: {
+        name: 'Baterai 1 Baris × 2 Tingkat',
+        hens: 40,
+        rows: 1,
+        tiers: 2,
+        zoneDesc: 'Panjang 6,0 m × lebar 2,0 m. Hanya 1 baris baterai (lebar ~0,55 m) menempel dinding kiri dengan panjang efektif 4,8 m, sehingga lorong kerja sangat lega (±1,45 m). Paling aman untuk pemula di kawasan perumahan.',
+        defaultExtraCost: 110000
+      },
+      baterai_2: {
+        name: 'Baterai 2 Baris × 2 Tingkat',
+        hens: 80,
+        rows: 2,
+        tiers: 2,
+        zoneDesc: 'Panjang total 6,0 m × lebar 2,0 m. Area kandang aktif 4,8 m (2 baris baterai lebar 0,55 m di kiri & kanan, lorong tengah 0,90 m). Ujung 1,2 m dipakai untuk gudang pakan, karung sekam, dan tong fermentasi kotoran tertutup.',
+        defaultExtraCost: 180000
+      },
+      baterai_3: {
+        name: 'Baterai 2 Baris × 3 Tingkat',
+        hens: 120,
+        rows: 2,
+        tiers: 3,
+        zoneDesc: 'Panjang 6,0 m × lebar 2,0 m. Kapasitas maksimal 120 ekor dengan 2 baris × 3 tingkat. Memerlukan kedisiplinan ekstra dalam pengerokan kotoran 2 hari sekali dan ventilasi atap monitor yang terbuka penuh.',
+        defaultExtraCost: 260000
+      },
+      deep_litter: {
+        name: 'Deep Litter (Lantai Sekam)',
+        hens: 45,
+        rows: 0,
+        tiers: 0,
+        zoneDesc: 'Area lantai 2,0 × 4,8 m (9,6 m²) dilapisi sekam padi setebal 15–20 cm + EM4 dengan 8 kotak bertelur (nest box) di dinding. Ujung 1,2 m tetap dipakai untuk penyimpanan pakan & sekam cadangan.',
+        defaultExtraCost: 160000
+      },
+      hemat_bambu: {
+        name: 'Hemat Bambu + Deep Litter',
+        hens: 30,
+        rows: 0,
+        tiers: 0,
+        zoneDesc: 'Versi hemat modal untuk pemula: rangka & kaso dari bambu, atap terpal/asbes layak pakai, lantai sekam 15–20 cm + EM4, serta 6 kotak bertelur DIY (ember/triplek bekas). Kapasitas longgar 30 ekor agar minim bau dan mudah dirawat.',
+        defaultExtraCost: 95000
+      }
+    };
+
+    function buildDefaultRab(modeKey) {
+      const m = MODES[modeKey];
+      const hens = m.hens;
+      const batterySets = Math.ceil(hens / 10);
+      const feedBagsMonth1 = Math.ceil((hens * 0.11 * 30) / 50); // 110g/ekor/hari * 30 / 50kg
+
+      if (modeKey === 'hemat_bambu') {
+        return [
+          { id: 'bambu', cat: 'A. Bangunan & Rangka (Bambu)', name: 'Bambu petung/tali (batang 6 m) *est.', qty: 14, unit: 'btg', price: 25000 },
+          { id: 'atap_hemat', cat: 'A. Bangunan & Rangka (Bambu)', name: 'Atap terpal UV / asbes gelombang *est.', qty: 6, unit: 'lbr', price: 55000 },
+          { id: 'kawat_hemat', cat: 'A. Bangunan & Rangka (Bambu)', name: 'Kawat ram / paranet dinding *est.', qty: 1, unit: 'roll', price: 180000 },
+          { id: 'terpal_hemat', cat: 'A. Bangunan & Rangka (Bambu)', name: 'Tirai terpal samping anti-tampias *est.', qty: 1, unit: 'set', price: 130000 },
+          { id: 'paku_bambu', cat: 'A. Bangunan & Rangka (Bambu)', name: 'Paku, kawat ikat & rakit mandiri *est.', qty: 1, unit: 'pkt', price: 180000 },
+          { id: 'nest_diy', cat: 'B. Kandang & Anti-Bau', name: 'Kotak bertelur DIY (6 ember/triplek bekas) *est.', qty: 1, unit: 'set', price: 120000 },
+          { id: 'pakan_diy', cat: 'B. Kandang & Anti-Bau', name: 'Tempat pakan paralon belah / gantung *est.', qty: 3, unit: 'bh', price: 35000 },
+          { id: 'minum_diy', cat: 'B. Kandang & Anti-Bau', name: 'Tempat minum gantung / nipple DIY *est.', qty: 3, unit: 'bh', price: 30000 },
+          { id: 'tong_hemat', cat: 'B. Kandang & Anti-Bau', name: 'Tong / ember cat bertutup (kompos) *est.', qty: 2, unit: 'bh', price: 55000 },
+          { id: 'sekam', cat: 'B. Kandang & Anti-Bau', name: 'Sekam padi mentah (karung 50 kg)', qty: 8, unit: 'krg', price: 25000 },
+          { id: 'em4', cat: 'B. Kandang & Anti-Bau', name: 'EM4 Peternakan 1 liter', qty: 1, unit: 'btl', price: 45000 },
+          { id: 'lampu_hemat', cat: 'B. Kandang & Anti-Bau', name: 'Lampu LED + fiting & timer *est.', qty: 1, unit: 'pkt', price: 85000 },
+          { id: 'pullet', cat: 'C. Bibit & Pakan Bln 1', name: 'Pullet ayam petelur umur 16 minggu', qty: hens, unit: 'ekor', price: 140000 },
+          { id: 'pakan', cat: 'C. Bibit & Pakan Bln 1', name: 'Pakan jadi layer (sak 50 kg)', qty: feedBagsMonth1, unit: 'sak', price: 660000 },
+          { id: 'vitamin_hemat', cat: 'C. Bibit & Pakan Bln 1', name: 'Vitamin, molase & kapur dolomit *est.', qty: 1, unit: 'pkt', price: 75000 }
+        ];
+      }
+
+      const items = [
+        // A. Bangunan & Rangka
+        { id: 'kanal_c', cat: 'A. Bangunan & Rangka', name: 'Baja ringan Kanal C 75×35×0,75mm (6 m)', qty: 12, unit: 'btg', price: 99500 },
+        { id: 'spandek', cat: 'A. Bangunan & Rangka', name: 'Atap spandek + nok monitor *est.', qty: 8, unit: 'lbr', price: 95000 },
+        { id: 'kawat_ram', cat: 'A. Bangunan & Rangka', name: 'Kawat ram galvanis dinding *est.', qty: 2, unit: 'roll', price: 240000 },
+        { id: 'terpal', cat: 'A. Bangunan & Rangka', name: 'Tirai terpal gulung + tali *est.', qty: 1, unit: 'set', price: 220000 },
+        { id: 'lantai', cat: 'A. Bangunan & Rangka', name: 'Rabat beton/paving tipis lantai *est.', qty: 1, unit: 'pkt', price: 650000 },
+        { id: 'tukang', cat: 'A. Bangunan & Rangka', name: 'Baut, engsel, pintu & jasa pasang *est.', qty: 1, unit: 'pkt', price: 900000 },
+      ];
+
+      // B. Kandang & Sistem Anti-Bau
+      if (modeKey !== 'deep_litter' && modeKey !== 'hemat_bambu') {
+        items.push(
+          { id: 'baterai', cat: 'B. Kandang & Anti-Bau', name: 'Kandang baterai galvanis (10 ekor/set)', qty: batterySets, unit: 'set', price: 250000 },
+          { id: 'tatakan', cat: 'B. Kandang & Anti-Bau', name: 'Tatakan kotoran galvalum/terpal *est.', qty: m.rows * m.tiers * 2, unit: 'lbr', price: 65000 },
+          { id: 'nipple', cat: 'B. Kandang & Anti-Bau', name: 'Nipple drinker A5 + drip cup', qty: Math.ceil(hens / 2), unit: 'set', price: 11000 },
+          { id: 'pipa', cat: 'B. Kandang & Anti-Bau', name: 'Pipa PVC, toren kecil & selang *est.', qty: 1, unit: 'pkt', price: 280000 }
+        );
+      } else {
+        items.push(
+          { id: 'nestbox', cat: 'B. Kandang & Anti-Bau', name: 'Kotak bertelur kayu/triplek (8 lubang) *est.', qty: 1, unit: 'set', price: 480000 },
+          { id: 'pakan_gantung', cat: 'B. Kandang & Anti-Bau', name: 'Tempat pakan gantung + tatakan *est.', qty: 4, unit: 'bh', price: 45000 },
+          { id: 'nipple', cat: 'B. Kandang & Anti-Bau', name: 'Nipple drinker gantung + drip cup', qty: 12, unit: 'set', price: 11000 },
+          { id: 'pipa', cat: 'B. Kandang & Anti-Bau', name: 'Pipa PVC, toren kecil & selang *est.', qty: 1, unit: 'pkt', price: 230000 }
+        );
+      }
+
+      items.push(
+        { id: 'tong_kompos', cat: 'B. Kandang & Anti-Bau', name: 'Tong kompos tertutup 60L *est.', qty: 2, unit: 'bh', price: 95000 },
+        { id: 'sekam', cat: 'B. Kandang & Anti-Bau', name: 'Sekam padi mentah (karung 50 kg)', qty: modeKey === 'deep_litter' ? 12 : 6, unit: 'krg', price: 25000 },
+        { id: 'em4', cat: 'B. Kandang & Anti-Bau', name: 'EM4 Peternakan 1 liter', qty: 2, unit: 'btl', price: 45000 },
+        { id: 'lampu', cat: 'B. Kandang & Anti-Bau', name: 'Lampu LED + timer pencahayaan *est.', qty: 1, unit: 'pkt', price: 135000 },
+
+        // C. Bibit & Operasional Awal
+        { id: 'pullet', cat: 'C. Bibit & Pakan Bln 1', name: 'Pullet ayam petelur umur 16 minggu', qty: hens, unit: 'ekor', price: 140000 },
+        { id: 'pakan', cat: 'C. Bibit & Pakan Bln 1', name: 'Pakan jadi layer (sak 50 kg)', qty: feedBagsMonth1, unit: 'sak', price: 660000 },
+        { id: 'vitamin', cat: 'C. Bibit & Pakan Bln 1', name: 'Vitamin, molase & kapur dolomit *est.', qty: 1, unit: 'pkt', price: 150000 }
+      );
+      return items;
+    }
+
+    const SOP_ITEMS = [
+      { id: 'sop1', freq: 'Harian', text: 'Beri pakan 2× (pagi 07.00 & sore 15.00), cek nipple tidak bocor/tumpah' },
+      { id: 'sop2', freq: 'Harian', text: 'Panen telur pagi & siang agar cangkang bersih dan tidak retak' },
+      { id: 'sop3', freq: 'Harian', text: 'Pastikan lampu LED menyala hingga pukul 20.00–21.00 (total cahaya ±15 jam)' },
+      { id: 'sop4', freq: '2–3 Hari', text: 'Semprot kabut larutan EM4 ke tatakan sekam / permukaan deep litter' },
+      { id: 'sop5', freq: '2–3 Hari', text: 'Kerok kotoran kering baterai ke tong kompos tertutup (atau aduk alas litter)' },
+      { id: 'sop6', freq: 'Mingguan', text: 'Bersihkan saringan toren & cek aliran pipa nipple agar tidak tersumbat' },
+      { id: 'sop7', freq: 'Mingguan', text: 'Tabur kapur dolomit tipis jika udara terasa lembap / musim hujan' },
+      { id: 'sop8', freq: 'Bulanan', text: 'Tambahkan sekam kering baru dan panen kompos kering dari tong fermentasi' }
+    ];
+
+    let state = {
+      mode: 'baterai_2',
+      rab: buildDefaultRab('baterai_2'),
+      sopChecked: {}
+    };
+
+    try {
+      const savedSop = localStorage.getItem('kandang_sop_v1');
+      if (savedSop) state.sopChecked = JSON.parse(savedSop);
+    } catch (e) {}
+
+    // Helper formatters
+    const fmtRp = (n) => 'Rp ' + Math.round(Number(n) || 0).toLocaleString('id-ID');
+    const fmtNum = (n, d = 1) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+    // =====================================================
+    // 2. THREE.JS 3D SCENE (2m × 6m Cooperative Model)
+    // =====================================================
+    let scene, camera, renderer, coopGroup, animId;
+    const layers = {
+      roof: null,
+      walls: null,
+      hens: null,
+      litter: null,
+      labels: null
+    };
+    const layerState = { roof: true, walls: true, hens: true, litter: true, labels: true };
+    let henMeshes = [];
+    let autoRotate = false;
+
+    // Orbit state
+    let orbit = { theta: 0.85, phi: 0.98, radius: 9.2, target: new THREE.Vector3(0, 1.0, 0) };
+    let isDragging = false, lastX = 0, lastY = 0, lastPinch = 0;
+
+    function init3D() {
+      const container = document.getElementById('viewport3d');
+      scene = new THREE.Scene();
+
+      const w = container.clientWidth || 640;
+      const h = container.clientHeight || 420;
+      camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.innerHTML = '';
+      container.appendChild(renderer.domElement);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xf6fbff, 0x5d7052, 0.65);
+      scene.add(hemi);
+
+      const sun = new THREE.DirectionalLight(0xfff6e5, 0.78);
+      sun.position.set(6, 11, 5);
+      sun.castShadow = true;
+      sun.shadow.mapSize.width = 1024;
+      sun.shadow.mapSize.height = 1024;
+      sun.shadow.camera.near = 1;
+      sun.shadow.camera.far = 25;
+      const d = 6;
+      sun.shadow.camera.left = -d; sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d; sun.shadow.camera.bottom = -d;
+      scene.add(sun);
+
+      const fill = new THREE.DirectionalLight(0xd9ecff, 0.35);
+      fill.position.set(-5, 4, -6);
+      scene.add(fill);
+
+      // Ground grass pad around 2×6 m slab
+      const grass = new THREE.Mesh(
+        new THREE.PlaneGeometry(24, 24),
+        new THREE.MeshStandardMaterial({ color: 0x9ab889, roughness: 1.0, metalness: 0.0 })
+      );
+      grass.rotation.x = -Math.PI / 2;
+      grass.position.y = -0.04;
+      grass.receiveShadow = true;
+      scene.add(grass);
+
+      // Concrete slab 6.0 m (X) × 2.0 m (Z)
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry(6.08, 0.1, 2.08),
+        new THREE.MeshStandardMaterial({ color: 0xc9ceca, roughness: 0.88 })
+      );
+      slab.position.y = 0.01;
+      slab.receiveShadow = true;
+      scene.add(slab);
+
+      // Subtle floor grid inside coop
+      const grid = new THREE.GridHelper(6, 12, 0x9aa39c, 0xb6beb8);
+      grid.scale.set(1, 1, 2 / 6);
+      grid.position.y = 0.065;
+      scene.add(grid);
+
+      // Storage zone highlight stripe at X from 1.8 to 3.0 (1.2 m long)
+      const storeFloor = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.2, 2.0),
+        new THREE.MeshStandardMaterial({ color: 0xb7c2b9, roughness: 0.9 })
+      );
+      storeFloor.rotation.x = -Math.PI / 2;
+      storeFloor.position.set(2.4, 0.064, 0);
+      scene.add(storeFloor);
+
+      coopGroup = new THREE.Group();
+      scene.add(coopGroup);
+
+      buildCoopGeometry(state.mode);
+      updateCamera();
+      bindOrbitControls(container);
+
+      window.addEventListener('resize', onResize3D);
+      if (animId) cancelAnimationFrame(animId);
+      animate3D();
+    }
+
+    function makeTextSprite(text, bgColor = 'rgba(11,59,36,0.88)', textColor = '#ffffff') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      if (ctx.roundRect) {
+        ctx.roundRect(8, 8, 240, 48, 16);
+      } else {
+        ctx.rect(8, 8, 240, 48);
+      }
+      ctx.fill();
+      ctx.fillStyle = textColor;
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 32);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.25, 0.31, 1);
+      return sprite;
+    }
+
+    function makeHen() {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xb86b2b, roughness: 0.78 });
+      const combMat = new THREE.MeshStandardMaterial({ color: 0xd63031, roughness: 0.6 });
+      const beakMat = new THREE.MeshStandardMaterial({ color: 0xf1c40f, roughness: 0.5 });
+
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), bodyMat);
+      body.scale.set(1.2, 0.92, 0.85);
+      body.position.y = 0.1;
+      g.add(body);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), bodyMat);
+      head.position.set(0.11, 0.17, 0);
+      g.add(head);
+
+      const comb = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.02), combMat);
+      comb.position.set(0.11, 0.23, 0);
+      g.add(comb);
+
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 6), beakMat);
+      beak.rotation.z = -Math.PI / 2;
+      beak.position.set(0.18, 0.16, 0);
+      g.add(beak);
+
+      return g;
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const obj = grp.children[0];
+        grp.remove(obj);
+      }
+    }
+
+    function buildCoopGeometry(modeKey) {
+      clearGroup(coopGroup);
+      henMeshes = [];
+
+      const isBambu = modeKey === 'hemat_bambu';
+      const steelMat = isBambu
+        ? new THREE.MeshStandardMaterial({ color: 0xb08946, roughness: 0.88 })
+        : new THREE.MeshStandardMaterial({ color: 0x7c8791, metalness: 0.55, roughness: 0.35 });
+      const wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa5ad, wireframe: true, transparent: true, opacity: 0.45 });
+      const tarpMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, transparent: true, opacity: 0.42, side: THREE.DoubleSide, roughness: 0.8 });
+      const roofMat = isBambu
+        ? new THREE.MeshStandardMaterial({ color: 0x2e6f56, roughness: 0.78, side: THREE.DoubleSide })
+        : new THREE.MeshStandardMaterial({ color: 0x3b4d5c, metalness: 0.4, roughness: 0.5, side: THREE.DoubleSide });
+      const roofCapMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.25, roughness: 0.55, side: THREE.DoubleSide });
+      const sekamMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.95 });
+      const cageMat = new THREE.MeshStandardMaterial({ color: 0xd8dee4, metalness: 0.65, roughness: 0.3, wireframe: true });
+      const trayMat = new THREE.MeshStandardMaterial({ color: 0x5f6b75, metalness: 0.45, roughness: 0.5 });
+      const troughMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.4 });
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 });
+      const eggMat = new THREE.MeshStandardMaterial({ color: 0xcf8e56, roughness: 0.35 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x9c6644, roughness: 0.85 });
+      const drumMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.4 });
+      const em4Mat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.3 });
+
+      const roofGroup = new THREE.Group();
+      const wallsGroup = new THREE.Group();
+      const hensGroup = new THREE.Group();
+      const litterGroup = new THREE.Group();
+      const labelsGroup = new THREE.Group();
+
+      // 1. Structural frame (Kanal C columns) — 6 m × 2 m
+      const colXs = [-3, -1.2, 0.4, 1.8, 3];
+      const colZs = [-0.98, 0.98];
+      const wallH = 2.15;
+      colXs.forEach((x) => {
+        colZs.forEach((z) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.06, wallH, 0.06), steelMat);
+          post.position.set(x, wallH / 2 + 0.06, z);
+          post.castShadow = true;
+          coopGroup.add(post);
+        });
+      });
+
+      // Top longitudinal & cross beams
+      colZs.forEach((z) => {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(6.06, 0.06, 0.06), steelMat);
+        beam.position.set(0, wallH + 0.06, z);
+        coopGroup.add(beam);
+      });
+      colXs.forEach((x) => {
+        const tie = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 2.02), steelMat);
+        tie.position.set(x, wallH + 0.06, 0);
+        coopGroup.add(tie);
+      });
+
+      // 2. Monitor Roof (with 25 cm upper ventilation gap)
+      const leftSlope = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.04, 1.45), roofMat);
+      leftSlope.position.set(0, wallH + 0.36, -0.68);
+      leftSlope.rotation.x = -0.34;
+      leftSlope.castShadow = true;
+      roofGroup.add(leftSlope);
+
+      const rightSlope = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.04, 1.45), roofMat);
+      rightSlope.position.set(0, wallH + 0.36, 0.68);
+      rightSlope.rotation.x = 0.34;
+      rightSlope.castShadow = true;
+      roofGroup.add(rightSlope);
+
+      // Raised monitor cap for heat & ammonia exhaust
+      [-2.6, 0, 2.6].forEach((x) => {
+        [-0.22, 0.22].forEach((z) => {
+          const riser = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.28, 0.04), steelMat);
+          riser.position.set(x, wallH + 0.64, z);
+          roofGroup.add(riser);
+        });
+      });
+      const capL = new THREE.Mesh(new THREE.BoxGeometry(6.55, 0.04, 0.62), roofCapMat);
+      capL.position.set(0, wallH + 0.82, -0.26);
+      capL.rotation.x = -0.28;
+      roofGroup.add(capL);
+      const capR = new THREE.Mesh(new THREE.BoxGeometry(6.55, 0.04, 0.62), roofCapMat);
+      capR.position.set(0, wallH + 0.82, 0.26);
+      capR.rotation.x = 0.28;
+      roofGroup.add(capR);
+
+      // Overhead LED lights
+      [-1.8, -0.2, 1.2].forEach((x) => {
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.07, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfff3b0 })
+        );
+        bulb.position.set(x, wallH - 0.06, 0);
+        roofGroup.add(bulb);
+      });
+
+      // 3. Walls (wire mesh + roll-up rain tarp strip on bottom)
+      const backMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, wallH), wireMat);
+      backMesh.position.set(0, wallH / 2 + 0.06, -0.98);
+      wallsGroup.add(backMesh);
+
+      const frontMesh = new THREE.Mesh(new THREE.PlaneGeometry(6, wallH), wireMat);
+      frontMesh.position.set(0, wallH / 2 + 0.06, 0.98);
+      wallsGroup.add(frontMesh);
+
+      const endMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.96, wallH), wireMat);
+      endMesh.rotation.y = Math.PI / 2;
+      endMesh.position.set(-3, wallH / 2 + 0.06, 0);
+      wallsGroup.add(endMesh);
+
+      // Rolled tarp curtain along upper edge
+      const tarpBack = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.48), tarpMat);
+      tarpBack.position.set(0, wallH - 0.18, -1.01);
+      wallsGroup.add(tarpBack);
+      const tarpFront = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.48), tarpMat);
+      tarpFront.position.set(0, wallH - 0.18, 1.01);
+      wallsGroup.add(tarpFront);
+
+      // Partition between cage zone and storage zone (X = 1.8)
+      const partWall = new THREE.Mesh(new THREE.PlaneGeometry(1.96, wallH), wireMat);
+      partWall.rotation.y = Math.PI / 2;
+      partWall.position.set(1.8, wallH / 2 + 0.06, 0);
+      wallsGroup.add(partWall);
+
+      // 4. Storage zone props (X: 1.8 to 3.0)
+      const drum1 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.62, 16), drumMat);
+      drum1.position.set(2.45, 0.37, -0.58);
+      drum1.castShadow = true;
+      coopGroup.add(drum1);
+      const drum2 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.62, 16), drumMat);
+      drum2.position.set(2.45, 0.37, -0.08);
+      drum2.castShadow = true;
+      coopGroup.add(drum2);
+
+      // Feed sacks
+      const sackMat = new THREE.MeshStandardMaterial({ color: 0xf1e5c8, roughness: 0.92 });
+      const sack1 = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.24, 0.62), sackMat);
+      sack1.position.set(2.4, 0.18, 0.56);
+      sack1.castShadow = true;
+      coopGroup.add(sack1);
+      const sack2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.56), sackMat);
+      sack2.position.set(2.4, 0.41, 0.56);
+      sack2.castShadow = true;
+      coopGroup.add(sack2);
+
+      // EM4 bottle
+      const em4Bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.22, 12), em4Mat);
+      em4Bottle.position.set(2.45, 0.79, -0.58);
+      coopGroup.add(em4Bottle);
+
+      // Small overhead water tank (toren)
+      const tank = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.46, 16),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+      );
+      tank.position.set(2.35, 1.75, -0.62);
+      coopGroup.add(tank);
+
+      // 5. Mode-specific coop interior
+      const m = MODES[modeKey];
+      if (modeKey !== 'deep_litter') {
+        const cageLen = 4.55; // X from -2.85 to 1.70
+        const cageCenterX = -0.575;
+        const rowZs = m.rows === 1 ? [-0.66] : [-0.66, 0.66];
+        const tierHeights = m.tiers === 3 ? [0.46, 0.98, 1.50] : [0.56, 1.16];
+
+        rowZs.forEach((rz) => {
+          const facingCenter = rz < 0 ? 1 : -1;
+
+          // Support rack legs
+          [-2.8, -1.3, 0.2, 1.65].forEach((lx) => {
+            const topY = tierHeights[tierHeights.length - 1] + 0.36;
+            const legF = new THREE.Mesh(new THREE.BoxGeometry(0.03, topY, 0.03), steelMat);
+            legF.position.set(lx, topY / 2 + 0.06, rz + facingCenter * 0.26);
+            coopGroup.add(legF);
+            const legB = new THREE.Mesh(new THREE.BoxGeometry(0.03, topY, 0.03), steelMat);
+            legB.position.set(lx, topY / 2 + 0.06, rz - facingCenter * 0.24);
+            coopGroup.add(legB);
+          });
+
+          tierHeights.forEach((ty, tIdx) => {
+            // Wire battery cage volume
+            const cage = new THREE.Mesh(new THREE.BoxGeometry(cageLen, 0.34, 0.46), cageMat);
+            cage.position.set(cageCenterX, ty + 0.17, rz);
+            coopGroup.add(cage);
+
+            // Solid tray below cage
+            const tray = new THREE.Mesh(new THREE.BoxGeometry(cageLen + 0.06, 0.025, 0.56), trayMat);
+            tray.position.set(cageCenterX, ty - 0.12, rz);
+            tray.castShadow = true;
+            coopGroup.add(tray);
+
+            // Rice husk (sekam) + EM4 layer on tray
+            const sekam = new THREE.Mesh(new THREE.BoxGeometry(cageLen - 0.02, 0.035, 0.50), sekamMat);
+            sekam.position.set(cageCenterX, ty - 0.09, rz);
+            litterGroup.add(sekam);
+
+            // Feed trough facing aisle
+            const trough = new THREE.Mesh(new THREE.BoxGeometry(cageLen, 0.09, 0.11), troughMat);
+            trough.position.set(cageCenterX, ty + 0.06, rz + facingCenter * 0.28);
+            coopGroup.add(trough);
+
+            // PVC nipple water pipe
+            const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, cageLen + 0.2, 8), pipeMat);
+            pipe.rotation.z = Math.PI / 2;
+            pipe.position.set(cageCenterX + 0.1, ty + 0.32, rz - facingCenter * 0.21);
+            coopGroup.add(pipe);
+
+            // Eggs rolling out on front edge
+            const eggCount = 8;
+            for (let e = 0; e < eggCount; e++) {
+              const ex = -2.55 + e * (cageLen / eggCount);
+              if ((e + tIdx) % 2 === 0) {
+                const egg = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eggMat);
+                egg.scale.set(0.85, 1.15, 0.85);
+                egg.position.set(ex, ty - 0.01, rz + facingCenter * 0.26);
+                coopGroup.add(egg);
+              }
+            }
+
+            // Chickens inside cage
+            const visibleHens = 10;
+            for (let h = 0; h < visibleHens; h++) {
+              const hx = -2.6 + h * ((cageLen - 0.4) / (visibleHens - 1));
+              const hen = makeHen();
+              hen.position.set(hx, ty + 0.01, rz + (Math.random() - 0.5) * 0.12);
+              hen.rotation.y = rz < 0 ? -Math.PI / 2 : Math.PI / 2;
+              hen.userData = { baseY: ty + 0.01, phase: Math.random() * Math.PI * 2 };
+              hensGroup.add(hen);
+              henMeshes.push(hen);
+            }
+          });
+        });
+      } else {
+        // Deep Litter floor mode
+        const litterBed = new THREE.Mesh(new THREE.BoxGeometry(4.72, 0.18, 1.88), sekamMat);
+        litterBed.position.set(-0.6, 0.15, 0);
+        litterBed.receiveShadow = true;
+        litterGroup.add(litterBed);
+
+        // Nest boxes along back wall (6 DIY for hemat_bambu, 8 for deep_litter)
+        const nestCount = isBambu ? 6 : 8;
+        const nestStep = isBambu ? 0.68 : 0.52;
+        for (let i = 0; i < nestCount; i++) {
+          const nx = -2.55 + i * nestStep;
+          const box = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.4, 0.36), woodMat);
+          box.position.set(nx, 0.52, -0.78);
+          box.castShadow = true;
+          coopGroup.add(box);
+          const egg = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), eggMat);
+          egg.position.set(nx, 0.38, -0.68);
+          coopGroup.add(egg);
+        }
+
+        // Hanging feeders
+        [-1.9, -0.8, 0.3, 1.2].forEach((fx) => {
+          const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.08, 14), pipeMat);
+          pan.position.set(fx, 0.38, 0.25);
+          coopGroup.add(pan);
+          const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.24, 14), troughMat);
+          cyl.position.set(fx, 0.52, 0.25);
+          coopGroup.add(cyl);
+        });
+
+        // Overhead nipple line
+        const wPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 4.4, 8), pipeMat);
+        wPipe.rotation.z = Math.PI / 2;
+        wPipe.position.set(-0.6, 0.56, 0.65);
+        coopGroup.add(wPipe);
+
+        // Free-roaming hens inside litter bed
+        const visibleFloorHens = isBambu ? 12 : 18;
+        for (let i = 0; i < visibleFloorHens; i++) {
+          const hen = makeHen();
+          const hx = -2.6 + (i % 6) * 0.78 + (Math.random() - 0.5) * 0.2;
+          const hz = -0.32 + Math.floor(i / 6) * 0.48 + (Math.random() - 0.5) * 0.15;
+          hen.position.set(hx, 0.24, hz);
+          hen.rotation.y = Math.random() * Math.PI * 2;
+          hen.userData = { baseY: 0.24, phase: Math.random() * Math.PI * 2 };
+          hensGroup.add(hen);
+          henMeshes.push(hen);
+        }
+      }
+
+      // 6. Dimension Sprites
+      const lblLen = makeTextSprite('Panjang: 6,0 m');
+      lblLen.position.set(-0.2, 0.25, 1.72);
+      labelsGroup.add(lblLen);
+
+      const lblWid = makeTextSprite('Lebar: 2,0 m');
+      lblWid.position.set(-3.75, 0.30, 0);
+      labelsGroup.add(lblWid);
+
+      const lblStore = makeTextSprite('Gudang 1,2 m', 'rgba(180,83,9,0.9)');
+      lblStore.position.set(2.6, 1.15, 0.95);
+      labelsGroup.add(lblStore);
+
+      const lblAisle = makeTextSprite(
+        (modeKey === 'deep_litter' || modeKey === 'hemat_bambu') ? (modeKey === 'hemat_bambu' ? 'Bambu + Litter 15 cm' : 'Litter 15–20 cm') : (modeKey === 'baterai_1' ? 'Lorong 1,45 m' : 'Lorong 0,90 m'),
+        'rgba(30,58,138,0.88)'
+      );
+      lblAisle.position.set(-0.6, 1.92, 0.0);
+      labelsGroup.add(lblAisle);
+
+      // Register layers
+      layers.roof = roofGroup;
+      layers.walls = wallsGroup;
+      layers.hens = hensGroup;
+      layers.litter = litterGroup;
+      layers.labels = labelsGroup;
+
+      coopGroup.add(roofGroup, wallsGroup, hensGroup, litterGroup, labelsGroup);
+      applyLayerVisibility();
+
+      document.getElementById('badge-3d').textContent = `${m.name} · ${m.hens} ekor`;
+      document.getElementById('desc-zone').textContent = m.zoneDesc;
+    }
+
+    function applyLayerVisibility() {
+      Object.keys(layerState).forEach((k) => {
+        if (layers[k]) layers[k].visible = layerState[k];
+      });
+    }
+
+    function updateCamera() {
+      const sinP = Math.sin(orbit.phi);
+      camera.position.set(
+        orbit.target.x + orbit.radius * sinP * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * sinP * Math.cos(orbit.theta)
+      );
+      camera.lookAt(orbit.target);
+    }
+
+    function animate3D() {
+      animId = requestAnimationFrame(animate3D);
+      const t = performance.now() * 0.0025;
+      if (autoRotate && !isDragging) {
+        orbit.theta += 0.004;
+        updateCamera();
+      }
+      if (layerState.hens) {
+        for (let i = 0; i < henMeshes.length; i++) {
+          const h = henMeshes[i];
+          h.position.y = h.userData.baseY + Math.sin(t + h.userData.phase) * 0.008;
+        }
+      }
+      renderer.render(scene, camera);
+    }
+
+    function bindOrbitControls(el) {
+      el.addEventListener('pointerdown', (e) => {
+        isDragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        el.setPointerCapture(e.pointerId);
+      });
+      el.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        orbit.theta -= dx * 0.008;
+        orbit.phi = Math.max(0.18, Math.min(Math.PI / 2 - 0.04, orbit.phi - dy * 0.008));
+        updateCamera();
+      });
+      el.addEventListener('pointerup', () => { isDragging = false; });
+      el.addEventListener('pointercancel', () => { isDragging = false; });
+
+      el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        orbit.radius = Math.max(3.2, Math.min(15, orbit.radius + e.deltaY * 0.006));
+        updateCamera();
+      }, { passive: false });
+
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          lastPinch = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && lastPinch > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          orbit.radius = Math.max(3.2, Math.min(15, orbit.radius - (dist - lastPinch) * 0.02));
+          lastPinch = dist;
+          updateCamera();
+        }
+      }, { passive: true });
+    }
+
+    function onResize3D() {
+      const container = document.getElementById('viewport3d');
+      if (!container || !renderer || !camera) return;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+    }
+
+    // =====================================================
+    // 3. RAB RENDERER & CHART
+    // =====================================================
+    let rabChartInstance = null;
+
+    function getRabTotals() {
+      const catTotals = {};
+      let grand = 0;
+      state.rab.forEach((item) => {
+        const sub = Math.max(0, Number(item.qty) || 0) * Math.max(0, Number(item.price) || 0);
+        catTotals[item.cat] = (catTotals[item.cat] || 0) + sub;
+        grand += sub;
+      });
+      return { catTotals, grand };
+    }
+
+    function renderRab() {
+      const tbody = document.getElementById('rab-tbody');
+      let html = '';
+      let lastCat = '';
+
+      state.rab.forEach((item, idx) => {
+        if (item.cat !== lastCat) {
+          lastCat = item.cat;
+          html += `<tr class="bg-emerald-50/70"><td colspan="5" class="py-1.5 px-3 font-bold text-[11px] text-emerald-900 uppercase tracking-wide">${item.cat}</td></tr>`;
+        }
+        const sub = Math.max(0, Number(item.qty) || 0) * Math.max(0, Number(item.price) || 0);
+        html += `
+          <tr class="hover:bg-slate-50/80">
+            <td class="py-2 px-3 text-slate-800 font-medium">${item.name}</td>
+            <td class="py-1.5 px-2"><input data-idx="${idx}" data-field="qty" type="number" min="0" step="1" value="${item.qty}" class="rab-input" /></td>
+            <td class="py-2 px-1 text-slate-500 text-[11px]">${item.unit}</td>
+            <td class="py-1.5 px-2"><input data-idx="${idx}" data-field="price" type="number" min="0" step="500" value="${item.price}" class="rab-input" /></td>
+            <td id="rab-sub-${idx}" class="py-2 px-3 text-right font-semibold text-slate-900">${fmtRp(sub)}</td>
+          </tr>
+        `;
+      });
+      tbody.innerHTML = html;
+
+      tbody.querySelectorAll('input.rab-input').forEach((inp) => {
+        inp.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.idx);
+          const field = e.target.dataset.field;
+          state.rab[idx][field] = Number(e.target.value) || 0;
+          const sub = Math.max(0, state.rab[idx].qty) * Math.max(0, state.rab[idx].price);
+          const cell = document.getElementById(`rab-sub-${idx}`);
+          if (cell) cell.textContent = fmtRp(sub);
+          updateRabSummaryAndRoi();
+        });
+      });
+
+      updateRabSummaryAndRoi();
+    }
+
+    function updateRabSummaryAndRoi() {
+      const { catTotals, grand } = getRabTotals();
+      const hens = MODES[state.mode].hens;
+
+      document.getElementById('rab-grand-total').textContent = fmtRp(grand);
+      document.getElementById('rab-per-hen').textContent = hens > 0 ? fmtRp(grand / hens) : 'Rp 0';
+      document.getElementById('kpi-hens').textContent = `${hens} ekor`;
+      document.getElementById('kpi-rab').textContent = fmtRp(grand);
+
+      const cardsEl = document.getElementById('rab-summary-cards');
+      const colors = ['#0f5132', '#d97706', '#0284c7'];
+      const cats = Object.keys(catTotals);
+      cardsEl.innerHTML = cats.map((c, i) => `
+        <div class="flex items-center justify-between text-xs p-2 rounded-lg bg-slate-50 border border-slate-100">
+          <span class="flex items-center gap-2 text-slate-700 font-medium truncate pr-2">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i % colors.length]}"></span>
+            <span class="truncate">${c}</span>
+          </span>
+          <span class="font-bold text-slate-900 shrink-0">${fmtRp(catTotals[c])}</span>
+        </div>
+      `).join('');
+
+      // Update Doughnut chart
+      const ctx = document.getElementById('rabChart');
+      if (ctx) {
+        const dataVals = cats.map((c) => catTotals[c]);
+        if (rabChartInstance) {
+          rabChartInstance.data.labels = cats;
+          rabChartInstance.data.datasets[0].data = dataVals;
+          rabChartInstance.update();
+        } else {
+          rabChartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: cats,
+              datasets: [{
+                data: dataVals,
+                backgroundColor: colors,
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '62%',
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (t) => ` ${fmtRp(t.raw)}`
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      updateRoi(grand);
+    }
+
+    // =====================================================
+    // 4. ROI / BEP SIMULATOR & CHART
+    // =====================================================
+    let roiChartInstance = null;
+
+    function updateRoi(grandInvestment) {
+      const grand = grandInvestment !== undefined ? grandInvestment : getRabTotals().grand;
+      const hens = MODES[state.mode].hens;
+      const hdPct = Number(document.getElementById('in-hd').value) || 80;
+      const eggPrice = Number(document.getElementById('in-egg-price').value) || 0;
+      const eggWeightG = Number(document.getElementById('in-egg-weight').value) || 60;
+      const feedGram = Number(document.getElementById('in-feed-gram').value) || 0;
+      const feedPriceKg = Number(document.getElementById('in-feed-price').value) || 0;
+      const extraCost = Number(document.getElementById('in-extra-cost').value) || 0;
+
+      document.getElementById('val-hd').textContent = `${hdPct}%`;
+
+      const eggsDay = hens * (hdPct / 100);
+      const kgMonth = (eggsDay * 30 * eggWeightG) / 1000;
+      const revenue = kgMonth * eggPrice;
+
+      const feedKgMonth = (hens * feedGram * 30) / 1000;
+      const feedCost = feedKgMonth * feedPriceKg;
+      const totalExpense = feedCost + extraCost;
+      const netProfit = revenue - totalExpense;
+
+      const bepMonths = netProfit > 0 ? grand / netProfit : null;
+
+      document.getElementById('roi-eggs-day').textContent = `${fmtNum(eggsDay, 0)} btr/hr`;
+      document.getElementById('roi-kg-month').textContent = `${fmtNum(kgMonth, 1)} kg/bulan`;
+      document.getElementById('roi-revenue').textContent = fmtRp(revenue);
+      document.getElementById('roi-expense').textContent = fmtRp(totalExpense);
+      document.getElementById('roi-feed-cost').textContent = `Pakan: ${fmtRp(feedCost)} (${fmtNum(feedKgMonth, 0)} kg)`;
+      document.getElementById('roi-profit').textContent = fmtRp(netProfit);
+
+      const bepStr = bepMonths !== null ? `${fmtNum(bepMonths, 1)} bln` : 'Belum BEP';
+      document.getElementById('roi-bep-text').textContent = bepMonths !== null ? `Est. BEP: ${bepStr}` : 'Arus kas minus';
+      document.getElementById('kpi-bep').textContent = bepStr;
+
+      const warnEl = document.getElementById('roi-warning');
+      if (netProfit <= 0) warnEl.classList.remove('hidden');
+      else warnEl.classList.add('hidden');
+
+      // Update bar chart
+      const ctx = document.getElementById('roiChart');
+      if (ctx) {
+        const vals = [Math.round(revenue), Math.round(totalExpense), Math.round(netProfit)];
+        if (roiChartInstance) {
+          roiChartInstance.data.datasets[0].data = vals;
+          roiChartInstance.data.datasets[0].backgroundColor = [
+            '#0284c7', '#be123c', netProfit >= 0 ? '#0f5132' : '#991b1b'
+          ];
+          roiChartInstance.update();
+        } else {
+          roiChartInstance = new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: ['Omzet Telur', 'Biaya Bulanan', 'Laba Bersih'],
+              datasets: [{
+                label: 'Rupiah / Bulan',
+                data: vals,
+                backgroundColor: ['#0284c7', '#be123c', '#0f5132'],
+                borderRadius: 8
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: { label: (t) => ` ${fmtRp(t.raw)}` }
+                }
+              },
+              scales: {
+                y: {
+                  ticks: {
+                    callback: (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + ' jt' : (v / 1e3).toFixed(0) + ' rb')
+                  }
+                }
+              }
+            }
+          });
+        }
+      }
+    }
+
+    // =====================================================
+    // 5. SOP CHECKLIST
+    // =====================================================
+    function renderSop() {
+      const el = document.getElementById('sop-list');
+      el.innerHTML = SOP_ITEMS.map((item) => {
+        const checked = !!state.sopChecked[item.id];
+        return `
+          <label class="flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${checked ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50/60 border-slate-200 hover:bg-slate-50'}">
+            <input type="checkbox" data-sop="${item.id}" ${checked ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-emerald-700 rounded shrink-0" />
+            <div class="text-xs leading-snug">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-600 mr-1">${item.freq}</span>
+              <span class="${checked ? 'line-through text-slate-400' : 'text-slate-700'}">${item.text}</span>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      el.querySelectorAll('input[data-sop]').forEach((chk) => {
+        chk.addEventListener('change', (e) => {
+          state.sopChecked[e.target.dataset.sop] = e.target.checked;
+          try { localStorage.setItem('kandang_sop_v1', JSON.stringify(state.sopChecked)); } catch (err) {}
+          renderSop();
+        });
+      });
+    }
+
+    // =====================================================
+    // 6. EVENT WIRING
+    // =====================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tab navigation
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-panel').forEach((p) => {
+            p.classList.toggle('hidden', p.id !== target);
+          });
+          if (target === 'tab-3d') {
+            setTimeout(onResize3D, 50);
+          } else if (target === 'tab-rab') {
+            setTimeout(() => { if (rabChartInstance) rabChartInstance.resize(); }, 50);
+          } else if (target === 'tab-roi') {
+            setTimeout(() => { if (roiChartInstance) roiChartInstance.resize(); }, 50);
+          }
+        });
+      });
+
+      // Mode pills
+      document.querySelectorAll('.mode-pill').forEach((pill) => {
+        pill.addEventListener('click', () => {
+          const modeKey = pill.dataset.mode;
+          state.mode = modeKey;
+          state.rab = buildDefaultRab(modeKey);
+          document.querySelectorAll('.mode-pill').forEach((p) => p.classList.remove('active'));
+          pill.classList.add('active');
+          document.getElementById('in-extra-cost').value = MODES[modeKey].defaultExtraCost;
+          if (coopGroup) buildCoopGeometry(modeKey);
+          renderRab();
+        });
+      });
+
+      // Camera presets
+      const presets = {
+        iso: { theta: 0.85, phi: 0.98, radius: 9.2, target: new THREE.Vector3(0, 1.0, 0) },
+        top: { theta: 0.0, phi: 0.19, radius: 10.2, target: new THREE.Vector3(0, 0.2, 0) },
+        front: { theta: 0.0, phi: 1.38, radius: 8.6, target: new THREE.Vector3(0, 1.1, 0) },
+        inside: { theta: 1.57, phi: 1.44, radius: 3.9, target: new THREE.Vector3(-0.9, 1.05, 0) }
+      };
+      document.querySelectorAll('.cam-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = presets[btn.dataset.cam];
+          if (p) {
+            orbit.theta = p.theta;
+            orbit.phi = p.phi;
+            orbit.radius = p.radius;
+            orbit.target.copy(p.target);
+            updateCamera();
+          }
+        });
+      });
+
+      document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+        autoRotate = !autoRotate;
+        e.target.textContent = autoRotate ? 'Putar: On' : 'Putar: Off';
+        e.target.classList.toggle('bg-emerald-100', autoRotate);
+      });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        orbit.radius = Math.max(3.2, orbit.radius - 1.0);
+        updateCamera();
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        orbit.radius = Math.min(15, orbit.radius + 1.0);
+        updateCamera();
+      });
+
+      // Layer toggles
+      document.querySelectorAll('.layer-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.layer;
+          layerState[key] = !layerState[key];
+          btn.classList.toggle('active', layerState[key]);
+          applyLayerVisibility();
+        });
+      });
+
+      // RAB reset
+      document.getElementById('btn-reset-rab').addEventListener('click', () => {
+        state.rab = buildDefaultRab(state.mode);
+        renderRab();
+      });
+
+      // ROI inputs
+      ['in-hd', 'in-egg-price', 'in-egg-weight', 'in-feed-gram', 'in-feed-price', 'in-extra-cost'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', () => updateRoi());
+      });
+
+      // SOP reset
+      document.getElementById('btn-reset-sop').addEventListener('click', () => {
+        state.sopChecked = {};
+        try { localStorage.removeItem('kandang_sop_v1'); } catch (err) {}
+        renderSop();
+      });
+
+      // Init all views
+      init3D();
+      renderRab();
+      renderSop();
+    });
+  </script>
+</body>
+</html>
